@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyMarketplace — Multi-Vendor Store Demo</title>
+<style>
+  :root {
+    --brand: #f0663a;
+    --brand-dark: #d94f24;
+    --ink: #1a1a2e;
+    --bg: #f7f7fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  a { text-decoration: none; color: inherit; cursor: pointer; }
+  .container { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  header {
+    background: var(--brand);
+    position: sticky; top: 0; z-index: 50;
+    box-shadow: 0 2px 6px rgba(0,0,0,.1);
+  }
+  .header-inner {
+    display: flex; align-items: center; gap: 16px; padding: 12px 16px;
+  }
+  .logo { color: #fff; font-weight: 800; font-size: 20px; white-space: nowrap; }
+  .search-box {
+    flex: 1; max-width: 560px; position: relative; display: flex;
+  }
+  .search-box input {
+    width: 100%; padding: 9px 36px 9px 12px; border: none; border-radius: 8px; font-size: 14px;
+  }
+  .search-box button {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 16px;
+  }
+  .nav-icons { display: flex; align-items: center; gap: 18px; color: #fff; margin-left: auto; }
+  .nav-icons > a { display: flex; flex-direction: column; align-items: center; font-size: 11px; position: relative; }
+  .badge {
+    position: absolute; top: -6px; right: -10px; background: #fff; color: var(--brand-dark);
+    font-size: 10px; font-weight: 700; border-radius: 50%; width: 16px; height: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Buttons / inputs */
+  .btn {
+    display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 600;
+    font-size: 14px; border: none; cursor: pointer;
+  }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-secondary { background: #fff; border: 1px solid #ccc; color: var(--ink); }
+  .btn-secondary:hover { border-color: var(--brand); }
+  .btn-danger { background: #fee; color: #c0392b; border: 1px solid #f5b7b1; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  input, select, textarea {
+    width: 100%; padding: 9px 10px; border: 1px solid #d5d5da; border-radius: 8px; font-size: 14px; font-family: inherit;
+  }
+  label { font-size: 13px; font-weight: 600; display: block; margin: 10px 0 4px; }
+
+  /* Cards / grid */
+  .card { background: #fff; border-radius: 12px; border: 1px solid #eaeaea; overflow: hidden; }
+  .grid { display: grid; gap: 14px; }
+  .grid-6 { grid-template-columns: repeat(6, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 900px) { .grid-6 { grid-template-columns: repeat(3, 1fr); } .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .grid-6, .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+
+  .product-card { display: block; }
+  .product-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: #f0f0f0; }
+  .product-card .body { padding: 10px; }
+  .product-card .title { font-size: 13px; font-weight: 500; height: 34px; overflow: hidden; }
+  .price { font-weight: 700; }
+  .price-old { color: #999; text-decoration: line-through; font-size: 12px; margin-left: 6px; }
+  .discount-badge {
+    display: inline-block; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 4px; margin-top: 4px;
+  }
+  .rating { background: #16a34a; color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; }
+
+  /* Layout helpers */
+  .section { padding: 24px 0; }
+  .section h2 { font-size: 18px; margin: 0 0 14px; }
+  .flex { display: flex; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .gap { gap: 12px; }
+  .muted { color: #888; font-size: 13px; }
+  .hero {
+    background: linear-gradient(120deg, var(--brand), var(--brand-dark));
+    color: #fff; border-radius: 16px; padding: 40px 32px; margin-top: 20px;
+  }
+  .hero h1 { font-size: 28px; margin: 0 0 10px; max-width: 480px; }
+  .hero p { max-width: 460px; opacity: .95; }
+
+  .cat-chip {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px; text-align: center;
+    background: #fff; border-radius: 12px; border: 1px solid #eee; font-size: 12px; font-weight: 600;
+  }
+  .cat-chip .circle {
+    width: 44px; height: 44px; border-radius: 50%; background: #fff1ea; color: var(--brand-dark);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center;
+    justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal {
+    background: #fff; border-radius: 14px; max-width: 640px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+  }
+  .modal h3 { margin-top: 0; }
+  .modal-close { float: right; background: none; border: none; font-size: 20px; cursor: pointer; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
+  th { color: #888; font-weight: 600; background: #fafafa; }
+  .status-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; text-transform: capitalize; }
+  .status-active, .status-delivered, .status-approved, .status-paid { background: #dcfce7; color: #15803d; }
+  .status-pending_review, .status-pending, .status-processing { background: #fef9c3; color: #a16207; }
+  .status-rejected, .status-cancelled, .status-suspended { background: #fee2e2; color: #b91c1c; }
+  .status-draft, .status-shipped { background: #ede9fe; color: #6d28d9; }
+
+  /* Admin shell */
+  .admin-shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 60px); }
+  .admin-sidebar { background: var(--ink); color: #cfcfe0; padding: 16px 10px; }
+  .admin-sidebar .brand { color: #fff; font-weight: 800; padding: 8px 10px 18px; }
+  .admin-sidebar a {
+    display: block; padding: 9px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 2px;
+  }
+  .admin-sidebar a.active { background: var(--brand); color: #fff; }
+  .admin-sidebar a:hover:not(.active) { background: rgba(255,255,255,.08); }
+  .admin-main { padding: 24px; }
+  .stat-card { background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #eee; }
+  .stat-card .label { font-size: 12px; color: #888; }
+  .stat-card .value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+  footer { background: var(--ink); color: #bbb; margin-top: 40px; padding: 30px 0 16px; font-size: 13px; }
+  footer .container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  footer h4 { color: #fff; font-size: 14px; margin: 0 0 8px; }
+  footer a { display: block; margin-bottom: 6px; color: #bbb; }
+  .toast-wrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 200; }
+  .toast {
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; margin-top: 8px; font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  }
+  .empty-state { text-align: center; padding: 60px 20px; color: #888; }
+  .var-btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 13px; cursor: pointer; background: #fff;
+  }
+  .var-btn.selected { border-color: var(--brand); background: #fff1ea; color: var(--brand-dark); }
+  .demo-banner {
+    background: #fff8e6; border-bottom: 1px solid #f5deb3; color: #7a5c00; font-size: 12.5px;
+    text-align: center; padding: 6px 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-banner">
+  ⚠️ Client-side demo — all data (products, orders, cart) lives only in this browser tab's memory and resets on refresh. No real backend, no real payments.
+</div>
+
+<div id="app"></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================================
+   IN-MEMORY "DATABASE"
+   In the full-stack version this is MongoDB. Here it's a plain JS object so
+   this file works standalone with zero server. Resets on page refresh.
+   ========================================================================= */
+let seq = 1000;
+const nextId = () => 'id' + (seq++);
+
+const DB = {
+  categories: [
+    { id: 'cat1', name: 'Electronics' },
+    { id: 'cat2', name: 'Fashion' },
+    { id: 'cat3', name: 'Home & Kitchen' },
+    { id: 'cat4', name: 'Beauty' },
+    { id: 'cat5', name: 'Sports & Fitness' },
+    { id: 'cat6', name: 'Grocery' }
+  ],
+  sellers: [
+    { id: 'seller1', name: 'Rohan Traders', store: 'Rohan Traders', approved: true, active: true },
+    { id: 'seller2', name: 'UrbanNest Home', store: 'UrbanNest Home', approved: true, active: true },
+    { id: 'seller3', name: 'NewSeller Co', store: 'NewSeller Co', approved: false, active: true }
+  ],
+  products: [],
+  coupons: [
+    { id: nextId(), code: 'WELCOME10', type: 'percent', value: 10, minOrder: 500, maxDiscount: 200, active: true, expires: '2026-12-31' },
+    { id: nextId(), code: 'FLAT100', type: 'flat', value: 100, minOrder: 999, maxDiscount: null, active: true, expires: '2026-12-31' }
+  ],
+  banners: [
+    { id: nextId(), title: 'Big Electronics Sale', active: true }
+  ],
+  orders: [],
+  settings: {
+    siteName: 'MyMarketplace',
+    freeShippingThreshold: 499,
+    shippingFee: 49,
+    taxPercent: 0,
+    adminPassword: 'admin123'
+  }
+};
+
+// Seed products
+const seedProducts = [
+  { title: 'Wireless Bluetooth Earbuds', category: 'cat1', seller: 'seller1', price: 1499, compareAt: 2999, stock: 42, rating: 4.3, ratingCount: 210, img: 'https://picsum.photos/seed/earbuds/400' },
+  { title: '4K Smart LED TV 43"', category: 'cat1', seller: 'seller1', price: 24999, compareAt: 34999, stock: 8, rating: 4.5, ratingCount: 340, img: 'https://picsum.photos/seed/tv/400' },
+  { title: 'Men\'s Cotton Casual Shirt', category: 'cat2', seller: 'seller2', price: 699, compareAt: 1399, stock: 120, rating: 4.1, ratingCount: 88, img: 'https://picsum.photos/seed/shirt/400' },
+  { title: 'Women\'s Running Shoes', category: 'cat5', seller: 'seller2', price: 1899, compareAt: 2999, stock: 55, rating: 4.4, ratingCount: 156, img: 'https://picsum.photos/seed/shoes/400', hasVariants: true, variantAttr: 'Size', variants: [
+      { sku: 'SHOE-38', attrs: { Size: '38' }, price: 1899, stock: 12 },
+      { sku: 'SHOE-39', attrs: { Size: '39' }, price: 1899, stock: 20 },
+      { sku: 'SHOE-40', attrs: { Size: '40' }, price: 1949, stock: 23 }
+    ] },
+  { title: 'Non-Stick Cookware Set (5pc)', category: 'cat3', seller: 'seller2', price: 2199, compareAt: 3499, stock: 30, rating: 4.6, ratingCount: 412, img: 'https://picsum.photos/seed/cookware/400' },
+  { title: 'Organic Face Serum', category: 'cat4', seller: 'seller1', price: 549, compareAt: 899, stock: 75, rating: 4.0, ratingCount: 64, img: 'https://picsum.photos/seed/serum/400' },
+  { title: 'Yoga Mat with Carry Strap', category: 'cat5', seller: 'seller1', price: 799, compareAt: 1199, stock: 60, rating: 4.2, ratingCount: 97, img: 'https://picsum.photos/seed/yoga/400' },
+  { title: 'Assorted Dry Fruits Box 1kg', category: 'cat6', seller: 'seller2', price: 899, compareAt: 1099, stock: 100, rating: 4.7, ratingCount: 233, img: 'https://picsum.photos/seed/dryfruits/400' },
+  { title: 'Mechanical Gaming Keyboard', category: 'cat1', seller: 'seller1', price: 3299, compareAt: 4999, stock: 18, rating: 4.5, ratingCount: 175, img: 'https://picsum.photos/seed/keyboard/400' },
+  { title: 'Women\'s Handbag', category: 'cat2', seller: 'seller2', price: 1299, compareAt: 2199, stock: 40, rating: 4.3, ratingCount: 51, img: 'https://picsum.photos/seed/handbag/400' },
+  { title: 'Air Fryer 4L', category: 'cat3', seller: 'seller2', price: 3999, compareAt: 5999, stock: 22, rating: 4.6, ratingCount: 289, img: 'https://picsum.photos/seed/airfryer/400' },
+  { title: 'Sunscreen SPF 50', category: 'cat4', seller: 'seller1', price: 399, compareAt: 599, stock: 90, rating: 4.1, ratingCount: 44, img: 'https://picsum.photos/seed/sunscreen/400' }
+];
+seedProducts.forEach((p, i) => {
+  DB.products.push({
+    id: nextId(),
+    slug: p.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    title: p.title,
+    description: `${p.title} — premium quality, fast delivery, and easy 7-day returns. Sold and shipped by a verified marketplace seller.`,
+    category: p.category,
+    seller: p.seller,
+    price: p.price,
+    compareAt: p.compareAt,
+    stock: p.stock,
+    status: 'active',
+    rating: p.rating,
+    ratingCount: p.ratingCount,
+    numSold: Math.floor(p.ratingCount * 1.8),
+    img: p.img,
+    hasVariants: !!p.hasVariants,
+    variantAttr: p.variantAttr || null,
+    variants: p.variants || []
+  });
+});
+
+const STATE = {
+  cart: [],       // { productId, variantSku, qty }
+  wishlist: [],   // productId
+  isAdmin: false,
+  route: '#/home'
+};
+
+/* =========================================================================
+   UTILITIES
+   ========================================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const money = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const findProduct = (id) => DB.products.find((p) => p.id === id);
+const findCategory = (id) => DB.categories.find((c) => c.id === id);
+const findSeller = (id) => DB.sellers.find((s) => s.id === id);
+
+function toast(msg) {
+  const wrap = $('#toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function go(hash) {
+  location.hash = hash;
+}
+
+function parseHash() {
+  const raw = location.hash || '#/home';
+  const [path, queryStr] = raw.split('?');
+  const params = new URLSearchParams(queryStr || '');
+  return { path, params };
+}
+
+function discountPercent(p) {
+  if (!p.compareAt || p.compareAt <= p.price) return 0;
+  return Math.round(((p.compareAt - p.price) / p.compareAt) * 100);
+}
+
+function cartLine(item) {
+  const product = findProduct(item.productId);
+  let price = product.price;
+  let variant = null;
+  if (item.variantSku && product.hasVariants) {
+    variant = product.variants.find((v) => v.sku === item.variantSku);
+    if (variant) price = variant.price;
+  }
+  return { product, variant, qty: item.qty, price, lineTotal: price * item.qty };
+}
+
+function cartTotals(couponCode) {
+  const lines = STATE.cart.map(cartLine);
+  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
+  let discount = 0;
+  const coupon = DB.coupons.find((c) => c.code === couponCode && c.active);
+  if (coupon && subtotal >= coupon.minOrder) {
+    discount = coupon.type === 'percent' ? (subtotal * coupon.value) / 100 : coupon.value;
+    if (coupon.maxDiscount) discount = Math.min(discount, coupon.maxDiscount);
+  }
+  const shippingFee = subtotal >= DB.settings.freeShippingThreshold || subtotal === 0 ? 0 : DB.settings.shippingFee;
+  const tax = ((subtotal - discount) * DB.settings.taxPercent) / 100;
+  const total = Math.max(subtotal - discount + shippingFee + tax, 0);
+  return { lines, subtotal, discount, shippingFee, tax, total, coupon: coupon ? coupon.code : null };
+}
+
+/* =========================================================================
+   SHARED CHROME: header + footer
+   ========================================================================= */
+function renderHeader() {
+  const cartCount = STATE.cart.reduce((s, i) => s + i.qty, 0);
+  return `
+    <header>
+      <div class="header-inner container">
+        <a class="logo" onclick="go('#/home')">MyMarketplace</a>
+        <form class="search-box" onsubmit="event.preventDefault(); go('#/search?q=' + encodeURIComponent(this.q.value));">
+          <input name="q" placeholder="Search for products, brands and more" />
+          <button type="submit">🔍</button>
+        </form>
+        <div class="nav-icons">
+          <a onclick="go('#/wishlist')">♡<span>Wishlist</span>${STATE.wishlist.length ? `<span class="badge">${STATE.wishlist.length}</span>` : ''}</a>
+          <a onclick="go('#/cart')">🛒<span>Cart</span>${cartCount ? `<span class="badge">${cartCount}</span>` : ''}</a>
+          <a onclick="go('#/orders')">📦<span>Orders</span></a>
+          <a onclick="go('#/admin')">⚙️<span>Admin</span></a>
+        </div>
+      </div>
+    </header>`;
+}
+
+function renderFooter() {
+  return `
+    <footer>
+      <div class="container">
+        <div><h4>About</h4><a>About Us</a><a>Careers</a><a>Press</a></div>
+        <div><h4>Help</h4><a onclick="go('#/orders')">Track Order</a><a>Returns & Refunds</a><a>Support</a></div>
+        <div><h4>Sell With Us</h4><a onclick="go('#/seller')">Seller Dashboard</a></div>
+        <div><h4>Policies</h4><a>Privacy Policy</a><a>Terms of Use</a></div>
+      </div>
+    </footer>`;
+}
+
+/* =========================================================================
+   STOREFRONT VIEWS
+   ========================================================================= */
+function productCard(p) {
+  const disc = discountPercent(p);
+  return `
+    <a class="card product-card" onclick="go('#/product/${p.id}')">
+      <img src="${p.img}" alt="${p.title}" loading="lazy" />
+      <div class="body">
+        <div class="title">${p.title}</div>
+        <div class="flex gap" style="align-items:center; margin-top:4px;">
+          ${p.ratingCount ? `<span class="rating">${p.rating.toFixed(1)} ★</span><span class="muted">(${p.ratingCount})</span>` : `<span class="muted">No ratings yet</span>`}
+        </div>
+        <div style="margin-top:6px;">
+          <span class="price">${money(p.price)}</span>
+          ${p.compareAt > p.price ? `<span class="price-old">${money(p.compareAt)}</span>` : ''}
+        </div>
+        ${disc > 0 ? `<span class="discount-badge">${disc}% OFF</span>` : ''}
+      </div>
+    </a>`;
+}
+
+function viewHome() {
+  const featured = DB.products.slice(0, 12);
+  const popular = [...DB.products].sort((a, b) => b.numSold - a.numSold).slice(0, 12);
+  return `
+    <div class="container">
+      <div class="hero">
+        <h1>Everything you need, from every seller you trust.</h1>
+        <p>Electronics, fashion, home & more — new deals added daily across thousands of sellers.</p>
+        <button class="btn" style="background:#fff; color:var(--brand-dark); margin-top:14px;" onclick="go('#/search')">Start Shopping</button>
+      </div>
+
+      <div class="section">
+        <h2>Shop by Category</h2>
+        <div class="grid grid-6">
+          ${DB.categories.map((c) => `
+            <a class="cat-chip" onclick="go('#/category/${c.id}')">
+              <div class="circle">${c.name.charAt(0)}</div>${c.name}
+            </a>`).join('')}
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="flex-between"><h2>New Arrivals</h2><a class="muted" onclick="go('#/search')">See all</a></div>
+        <div class="grid grid-6">${featured.map(productCard).join('')}</div>
+      </div>
+
+      <div class="section">
+        <div class="flex-between"><h2>Trending Now</h2><a class="muted" onclick="go('#/search')">See all</a></div>
+        <div class="grid grid-6">${popular.map(productCard).join('')}</div>
+      </div>
+    </div>`;
+}
+
+function filterSortProducts(list, params) {
+  const q = (params.get('q') || '').toLowerCase();
+  const minPrice = params.get('minPrice');
+  const maxPrice = params.get('maxPrice');
+  const rating = params.get('rating');
+  const sort = params.get('sort');
+
+  let out = list.filter((p) => p.status === 'active');
+  if (q) out = out.filter((p) => p.title.toLowerCase().includes(q));
+  if (minPrice) out = out.filter((p) => p.price >= Number(minPrice));
+  if (maxPrice) out = out.filter((p) => p.price <= Number(maxPrice));
+  if (rating) out = out.filter((p) => p.rating >= Number(rating));
+
+  if (sort === 'price_asc') out.sort((a, b) => a.price - b.price);
+  else if (sort === 'price_desc') out.sort((a, b) => b.price - a.price);
+  else if (sort === 'rating') out.sort((a, b) => b.rating - a.rating);
+  else if (sort === 'popular') out.sort((a, b) => b.numSold - a.numSold);
+
+  return out;
+}
+
+function filtersPanel(params) {
+  const rating = params.get('rating') || '';
+  return `
+    <aside style="width:220px; flex-shrink:0;">
+      <div class="card" style="padding:14px; margin-bottom:14px;">
+        <label>Price Range</label>
+        <div class="flex gap">
+          <input type="number" placeholder="Min" value="${params.get('minPrice') || ''}" onchange="updateFilter('minPrice', this.value)" />
+          <input type="number" placeholder="Max" value="${params.get('maxPrice') || ''}" onchange="updateFilter('maxPrice', this.value)" />
+        </div>
+      </div>
+      <div class="card" style="padding:14px;">
+        <label>Customer Rating</label>
+        ${[4,3,2,1].map((r) => `
+          <div style="margin:4px 0; font-size:13px;">
+            <label style="font-weight:400; display:inline-flex; align-items:center; gap:6px;">
+              <input type="radio" name="rating" style="width:auto;" ${rating === String(r) ? 'checked' : ''} onchange="updateFilter('rating', '${r}')" />
+              ${r}★ & above
+            </label>
+          </div>`).join('')}
+        ${rating ? `<a class="muted" onclick="updateFilter('rating','')">Clear</a>` : ''}
+      </div>
+    </aside>`;
+}
+
+function updateFilter(key, value) {
+  const { path, params } = parseHash();
+  if (value) params.set(key, value); else params.delete(key);
+  go(`${path}?${params.toString()}`);
+}
+
+function viewSearch(params) {
+  const results = filterSortProducts(DB.products, params);
+  return `
+    <div class="container section">
+      <div class="flex-between" style="margin-bottom:14px;">
+        <p class="muted">${results.length} results ${params.get('q') ? `for "${params.get('q')}"` : ''}</p>
+        <select style="width:auto;" onchange="updateFilter('sort', this.value)">
+          <option value="">Sort: Newest</option>
+          <option value="price_asc" ${params.get('sort')==='price_asc'?'selected':''}>Price: Low to High</option>
+          <option value="price_desc" ${params.get('sort')==='price_desc'?'selected':''}>Price: High to Low</option>
+          <option value="rating" ${params.get('sort')==='rating'?'selected':''}>Top Rated</option>
+          <option value="popular" ${params.get('sort')==='popular'?'selected':''}>Popularity</option>
+        </select>
+      </div>
+      <div class="flex gap" style="align-items:flex-start;">
+        ${filtersPanel(params)}
+        <div style="flex:1;">
+          ${results.length === 0 ? `<div class="empty-state">No products matched your search.</div>` : `<div class="grid grid-4">${results.map(productCard).join('')}</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+function viewCategory(id, params) {
+  const cat = findCategory(id);
+  const results = filterSortProducts(DB.products.filter((p) => p.category === id), params);
+  return `
+    <div class="container section">
+      <h2 style="text-transform:capitalize;">${cat ? cat.name : 'Category'}</h2>
+      <div class="flex gap" style="align-items:flex-start;">
+        ${filtersPanel(params)}
+        <div style="flex:1;">
+          <p class="muted" style="margin-bottom:14px;">${results.length} products</p>
+          ${results.length === 0 ? `<div class="empty-state">No products in this category yet.</div>` : `<div class="grid grid-4">${results.map(productCard).join('')}</div>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+const PRODUCT_UI = { selectedAttrs: {}, qty: 1 };
+
+function viewProduct(id) {
+  const p = findProduct(id);
+  if (!p) return `<div class="container empty-state">Product not found.</div>`;
+  const disc = discountPercent(p);
+  const seller = findSeller(p.seller);
+
+  let selectedVariant = null;
+  if (p.hasVariants) {
+    selectedVariant = p.variants.find((v) => v.attrs[p.variantAttr] === PRODUCT_UI.selectedAttrs[p.variantAttr]);
+  }
+  const price = selectedVariant ? selectedVariant.price : p.price;
+  const stock = selectedVariant ? selectedVariant.stock : p.stock;
+  const readyToAdd = !p.hasVariants || selectedVariant;
+
+  const inWishlist = STATE.wishlist.includes(p.id);
+
+  return `
+    <div class="container section">
+      <div class="grid grid-3" style="grid-template-columns: 1fr 1.4fr;">
+        <div><img src="${p.img}" style="width:100%; border-radius:12px; aspect-ratio:1/1; object-fit:cover;" /></div>
+        <div>
+          <h1 style="font-size:22px; margin:0 0 6px;">${p.title}</h1>
+          <div class="flex gap" style="align-items:center;">
+            ${p.ratingCount ? `<span class="rating">${p.rating.toFixed(1)} ★</span>` : ''}
+            <span class="muted">${p.ratingCount} ratings · ${p.numSold} sold</span>
+          </div>
+          <div style="margin:12px 0;">
+            <span style="font-size:24px; font-weight:800;">${money(price)}</span>
+            ${disc > 0 ? `<span class="price-old" style="font-size:14px;">${money(p.compareAt)}</span> <span style="color:#16a34a; font-weight:600; font-size:13px;">${disc}% off</span>` : ''}
+          </div>
+
+          ${p.hasVariants ? `
+            <div style="margin-bottom:14px;">
+              <label>${p.variantAttr}</label>
+              <div class="flex gap" style="flex-wrap:wrap;">
+                ${[...new Set(p.variants.map((v) => v.attrs[p.variantAttr]))].map((opt) => `
+                  <button class="var-btn ${PRODUCT_UI.selectedAttrs[p.variantAttr] === opt ? 'selected' : ''}"
+                    onclick="PRODUCT_UI.selectedAttrs['${p.variantAttr}']='${opt}'; render();">${opt}</button>
+                `).join('')}
+              </div>
+            </div>` : ''}
+
+          <div class="flex gap" style="align-items:center; margin-bottom:16px;">
+            <label style="margin:0;">Qty</label>
+            <select style="width:70px;" onchange="PRODUCT_UI.qty=Number(this.value)">
+              ${[1,2,3,4,5].map((q) => `<option value="${q}" ${PRODUCT_UI.qty===q?'selected':''}>${q}</option>`).join('')}
+            </select>
+            <span class="muted">${stock > 0 ? stock + ' in stock' : 'Out of stock'}</span>
+          </div>
+
+          <div class="flex gap">
+            <button class="btn btn-secondary" style="flex:1;" ${stock<=0||!readyToAdd?'disabled':''} onclick="addToCart('${p.id}', ${selectedVariant ? `'${selectedVariant.sku}'` : 'null'}, PRODUCT_UI.qty)">Add to Cart</button>
+            <button class="btn btn-primary" style="flex:1;" ${stock<=0||!readyToAdd?'disabled':''} onclick="addToCart('${p.id}', ${selectedVariant ? `'${selectedVariant.sku}'` : 'null'}, PRODUCT_UI.qty); go('#/checkout')">Buy Now</button>
+            <button class="btn btn-secondary" onclick="toggleWishlist('${p.id}')">${inWishlist ? '♥' : '♡'}</button>
+          </div>
+
+          <div class="card" style="padding:14px; margin-top:20px;">
+            <p style="margin:0; font-size:13px;"><strong>Sold by:</strong> ${seller ? seller.store : 'Marketplace Seller'}</p>
+            <p class="muted" style="margin:6px 0 0;">7-day return policy · Cash on Delivery available</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Description</h2>
+        <p style="font-size:14px; line-height:1.6;">${p.description}</p>
+      </div>
+    </div>`;
+}
+
+function addToCart(productId, variantSku, qty) {
+  const existing = STATE.cart.find((i) => i.productId === productId && i.variantSku === variantSku);
+  if (existing) existing.qty += qty;
+  else STATE.cart.push({ productId, variantSku, qty });
+  toast('Added to cart');
+  render();
+}
+
+function toggleWishlist(productId) {
+  const idx = STATE.wishlist.indexOf(productId);
+  if (idx > -1) STATE.wishlist.splice(idx, 1); else STATE.wishlist.push(productId);
+  toast('Wishlist updated');
+  render();
+}
+
+function viewWishlist() {
+  const items = STATE.wishlist.map(findProduct).filter(Boolean);
+  return `
+    <div class="container section">
+      <h2>My Wishlist</h2>
+      ${items.length === 0 ? `<div class="empty-state">Your wishlist is empty.</div>` : `<div class="grid grid-4">${items.map(productCard).join('')}</div>`}
+    </div>`;
+}
+
+/* =========================================================================
+   CART / CHECKOUT
+   ========================================================================= */
+const CART_UI = { couponInput: '', appliedCoupon: null };
+
+function viewCart() {
+  if (STATE.cart.length === 0) {
+    return `<div class="container empty-state">Your cart is empty.<br/><br/><button class="btn btn-primary" onclick="go('#/search')">Continue Shopping</button></div>`;
+  }
+  const totals = cartTotals(CART_UI.appliedCoupon);
+  return `
+    <div class="container section">
+      <div class="grid grid-3" style="grid-template-columns: 2fr 1fr; align-items:start;">
+        <div>
+          <h2>Your Cart</h2>
+          ${totals.lines.map((line, i) => `
+            <div class="card flex gap" style="padding:14px; margin-bottom:10px;">
+              <img src="${line.product.img}" style="width:70px; height:70px; object-fit:cover; border-radius:8px;" />
+              <div style="flex:1;">
+                <a onclick="go('#/product/${line.product.id}')" style="font-weight:600; font-size:14px;">${line.product.title}</a>
+                ${line.variant ? `<div class="muted">Variant: ${JSON.stringify(line.variant.attrs)}</div>` : ''}
+                <div class="flex gap" style="align-items:center; margin-top:6px;">
+                  <select style="width:60px;" onchange="updateCartQty(${i}, Number(this.value))">
+                    ${[1,2,3,4,5,6].map((q) => `<option value="${q}" ${line.qty===q?'selected':''}>${q}</option>`).join('')}
+                  </select>
+                  <a class="muted" style="color:#c0392b;" onclick="removeCartItem(${i})">Remove</a>
+                </div>
+              </div>
+              <div style="font-weight:700;">${money(line.lineTotal)}</div>
+            </div>`).join('')}
+        </div>
+        <div class="card" style="padding:16px;">
+          <h3 style="margin-top:0;">Order Summary</h3>
+          ${totals.coupon ? `
+            <div style="background:#dcfce7; color:#15803d; padding:8px 10px; border-radius:8px; font-size:13px; display:flex; justify-content:space-between;">
+              <span>Coupon "${totals.coupon}" applied</span><a onclick="CART_UI.appliedCoupon=null; render();">Remove</a>
+            </div>` : `
+            <div class="flex gap">
+              <input placeholder="Coupon code" value="${CART_UI.couponInput}" oninput="CART_UI.couponInput=this.value.toUpperCase()" />
+              <button class="btn btn-secondary" onclick="CART_UI.appliedCoupon=CART_UI.couponInput; render();">Apply</button>
+            </div>`}
+          <div style="font-size:14px; margin-top:14px;">
+            <div class="flex-between"><span>Subtotal</span><span>${money(totals.subtotal)}</span></div>
+            ${totals.discount > 0 ? `<div class="flex-between" style="color:#16a34a;"><span>Discount</span><span>-${money(totals.discount)}</span></div>` : ''}
+            <div class="flex-between"><span>Shipping</span><span>${totals.shippingFee ? money(totals.shippingFee) : 'FREE'}</span></div>
+            <div class="flex-between" style="font-weight:800; font-size:16px; border-top:1px solid #eee; margin-top:8px; padding-top:8px;">
+              <span>Total</span><span>${money(totals.total)}</span>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="go('#/checkout')">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateCartQty(index, qty) { STATE.cart[index].qty = qty; render(); }
+function removeCartItem(index) { STATE.cart.splice(index, 1); render(); }
+
+const CHECKOUT_UI = { address: { fullName: '', phone: '', line1: '', city: '', state: '', pincode: '' }, method: 'cod' };
+
+function viewCheckout() {
+  if (STATE.cart.length === 0) return `<div class="container empty-state">Your cart is empty.</div>`;
+  const totals = cartTotals(CART_UI.appliedCoupon);
+  const a = CHECKOUT_UI.address;
+  return `
+    <div class="container section">
+      <div class="grid grid-3" style="grid-template-columns: 2fr 1fr; align-items:start;">
+        <div>
+          <div class="card" style="padding:16px; margin-bottom:16px;">
+            <h3 style="margin-top:0;">Shipping Address</h3>
+            <div class="grid grid-3" style="grid-template-columns: 1fr 1fr;">
+              <input placeholder="Full name" value="${a.fullName}" oninput="CHECKOUT_UI.address.fullName=this.value" style="grid-column:span 2;" />
+              <input placeholder="Phone number" value="${a.phone}" oninput="CHECKOUT_UI.address.phone=this.value" style="grid-column:span 2;" />
+              <input placeholder="Address line 1" value="${a.line1}" oninput="CHECKOUT_UI.address.line1=this.value" style="grid-column:span 2;" />
+              <input placeholder="City" value="${a.city}" oninput="CHECKOUT_UI.address.city=this.value" />
+              <input placeholder="State" value="${a.state}" oninput="CHECKOUT_UI.address.state=this.value" />
+              <input placeholder="Pincode" value="${a.pincode}" oninput="CHECKOUT_UI.address.pincode=this.value" style="grid-column:span 2;" />
+            </div>
+          </div>
+          <div class="card" style="padding:16px;">
+            <h3 style="margin-top:0;">Payment Method</h3>
+            ${[
+              { id: 'cod', label: 'Cash on Delivery' },
+              { id: 'upi', label: 'UPI (simulated)' },
+              { id: 'razorpay', label: 'Card / Netbanking / Wallet (simulated Razorpay)' },
+              { id: 'stripe', label: 'International Card (simulated Stripe)' }
+            ].map((opt) => `
+              <label style="font-weight:400; display:flex; align-items:center; gap:8px; border:1px solid #eee; border-radius:8px; padding:10px; margin-bottom:8px;">
+                <input type="radio" name="method" style="width:auto;" ${CHECKOUT_UI.method===opt.id?'checked':''} onchange="CHECKOUT_UI.method='${opt.id}'" />
+                ${opt.label}
+              </label>`).join('')}
+          </div>
+        </div>
+        <div class="card" style="padding:16px;">
+          <h3 style="margin-top:0;">Order Summary</h3>
+          <div style="font-size:14px;">
+            <div class="flex-between"><span>Subtotal</span><span>${money(totals.subtotal)}</span></div>
+            ${totals.discount > 0 ? `<div class="flex-between" style="color:#16a34a;"><span>Discount</span><span>-${money(totals.discount)}</span></div>` : ''}
+            <div class="flex-between" style="font-weight:800; font-size:16px; border-top:1px solid #eee; margin-top:8px; padding-top:8px;">
+              <span>Total</span><span>${money(totals.total)}</span>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="placeOrder()">Place Order</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function placeOrder() {
+  const a = CHECKOUT_UI.address;
+  if (!a.fullName || !a.phone || !a.line1 || !a.city || !a.pincode) {
+    toast('Please fill in all required address fields');
+    return;
+  }
+  const totals = cartTotals(CART_UI.appliedCoupon);
+  const order = {
+    id: nextId(),
+    orderNumber: 'ORD-' + Date.now().toString().slice(-8),
+    createdAt: new Date(),
+    address: { ...a },
+    paymentMethod: CHECKOUT_UI.method,
+    paymentStatus: CHECKOUT_UI.method === 'cod' ? 'pending' : 'paid',
+    subtotal: totals.subtotal,
+    discount: totals.discount,
+    shippingFee: totals.shippingFee,
+    total: totals.total,
+    orderStatus: 'placed',
+    items: totals.lines.map((l) => ({
+      productId: l.product.id,
+      title: l.product.title,
+      img: l.product.img,
+      seller: l.product.seller,
+      variantSku: l.variant ? l.variant.sku : null,
+      price: l.price,
+      qty: l.qty,
+      status: 'confirmed',
+      history: [{ status: 'confirmed', note: 'Order placed', at: new Date() }]
+    }))
+  };
+
+  // Deduct stock
+  totals.lines.forEach((l) => {
+    if (l.variant) l.variant.stock = Math.max(l.variant.stock - l.qty, 0);
+    else l.product.stock = Math.max(l.product.stock - l.qty, 0);
+    l.product.numSold += l.qty;
+  });
+
+  DB.orders.unshift(order);
+  STATE.cart = [];
+  CART_UI.appliedCoupon = null;
+  toast('Order placed successfully!');
+  go('#/orders/' + order.id);
+}
+
+/* =========================================================================
+   ORDERS (customer view)
+   ========================================================================= */
+function viewOrders() {
+  if (DB.orders.length === 0) return `<div class="container empty-state">You haven't placed any orders yet.</div>`;
+  return `
+    <div class="container section">
+      <h2>My Orders</h2>
+      ${DB.orders.map((o) => `
+        <a class="card flex-between" style="padding:14px; margin-bottom:10px; display:flex;" onclick="go('#/orders/${o.id}')">
+          <div>
+            <div style="font-weight:600; font-size:14px;">${o.orderNumber}</div>
+            <div class="muted">${new Date(o.createdAt).toLocaleString()} · ${o.items.length} item(s)</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700;">${money(o.total)}</div>
+            <span class="status-pill status-${o.orderStatus}">${o.orderStatus}</span>
+          </div>
+        </a>`).join('')}
+    </div>`;
+}
+
+function viewOrderDetail(id) {
+  const o = DB.orders.find((x) => x.id === id);
+  if (!o) return `<div class="container empty-state">Order not found.</div>`;
+  return `
+    <div class="container section" style="max-width:760px;">
+      <h2 style="margin-bottom:2px;">Order ${o.orderNumber}</h2>
+      <p class="muted">Placed on ${new Date(o.createdAt).toLocaleString()}</p>
+      ${o.items.map((item, i) => `
+        <div class="card" style="padding:14px; margin-bottom:10px;">
+          <div class="flex-between">
+            <div>
+              <div style="font-weight:600; font-size:14px;">${item.title}</div>
+              <div class="muted">Qty: ${item.qty} · ${money(item.price)}</div>
+              <span class="status-pill status-${item.status}">${item.status.replace(/_/g,' ')}</span>
+            </div>
+            ${['confirmed','packed'].includes(item.status) ? `<a style="color:#c0392b; font-size:12px;" onclick="cancelOrderItem('${o.id}', ${i})">Cancel item</a>` : ''}
+          </div>
+          <ol style="margin:10px 0 0; padding-left:18px; font-size:12px; color:#666;">
+            ${item.history.map((h) => `<li>${h.status.replace(/_/g,' ')} — ${h.note || ''} <span class="muted">(${new Date(h.at).toLocaleString()})</span></li>`).join('')}
+          </ol>
+        </div>`).join('')}
+      <div class="card" style="padding:14px; font-size:14px;">
+        <div class="flex-between"><span>Subtotal</span><span>${money(o.subtotal)}</span></div>
+        <div class="flex-between"><span>Shipping</span><span>${o.shippingFee ? money(o.shippingFee) : 'FREE'}</span></div>
+        ${o.discount > 0 ? `<div class="flex-between" style="color:#16a34a;"><span>Discount</span><span>-${money(o.discount)}</span></div>` : ''}
+        <div class="flex-between" style="font-weight:800; border-top:1px solid #eee; margin-top:6px; padding-top:6px;"><span>Total</span><span>${money(o.total)}</span></div>
+        <p class="muted" style="margin-top:8px;">Payment: ${o.paymentMethod.toUpperCase()} · ${o.paymentStatus}</p>
+      </div>
+    </div>`;
+}
+
+function cancelOrderItem(orderId, itemIndex) {
+  const o = DB.orders.find((x) => x.id === orderId);
+  const item = o.items[itemIndex];
+  item.status = 'cancelled';
+  item.history.push({ status: 'cancelled', note: 'Cancelled by customer', at: new Date() });
+  const product = findProduct(item.productId);
+  if (product) {
+    if (item.variantSku) {
+      const v = product.variants.find((x) => x.sku === item.variantSku);
+      if (v) v.stock += item.qty;
+    } else product.stock += item.qty;
+  }
+  toast('Item cancelled');
+  render();
+}
+
+/* =========================================================================
+   ADMIN PANEL
+   ========================================================================= */
+const ADMIN_UI = { tab: 'dashboard', passwordInput: '' };
+
+function adminLoginGate() {
+  return `
+    <div class="container section" style="max-width:380px;">
+      <div class="card" style="padding:24px;">
+        <h3 style="margin-top:0;">Admin Login</h3>
+        <p class="muted">Demo password: <code>admin123</code></p>
+        <input type="password" placeholder="Password" oninput="ADMIN_UI.passwordInput=this.value" />
+        <button class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="adminLogin()">Log In</button>
+      </div>
+    </div>`;
+}
+
+function adminLogin() {
+  if (ADMIN_UI.passwordInput === DB.settings.adminPassword) {
+    STATE.isAdmin = true;
+    toast('Welcome, Admin');
+    render();
+  } else {
+    toast('Incorrect password');
+  }
+}
+
+const ADMIN_NAV = [
+  ['dashboard', 'Dashboard'], ['products', 'Products'], ['categories', 'Categories'],
+  ['orders', 'Orders'], ['sellers', 'Sellers'], ['coupons', 'Coupons'],
+  ['banners', 'Banners'], ['settings', 'Settings']
+];
+
+function viewAdmin() {
+  if (!STATE.isAdmin) return adminLoginGate();
+  return `
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <div class="brand">Admin Panel</div>
+        ${ADMIN_NAV.map(([key, label]) => `
+          <a class="${ADMIN_UI.tab === key ? 'active' : ''}" onclick="ADMIN_UI.tab='${key}'; render();">${label}</a>`).join('')}
+        <a onclick="STATE.isAdmin=false; render();" style="margin-top:14px; color:#f88;">Log Out</a>
+      </aside>
+      <main class="admin-main">${renderAdminTab()}</main>
+    </div>`;
+}
+
+function renderAdminTab() {
+  switch (ADMIN_UI.tab) {
+    case 'dashboard': return adminDashboard();
+    case 'products': return adminProducts();
+    case 'categories': return adminCategories();
+    case 'orders': return adminOrders();
+    case 'sellers': return adminSellers();
+    case 'coupons': return adminCoupons();
+    case 'banners': return adminBanners();
+    case 'settings': return adminSettings();
+    default: return '';
+  }
+}
+
+function adminDashboard() {
+  const revenue = DB.orders.reduce((s, o) => s + (o.paymentStatus === 'paid' || o.paymentMethod === 'cod' ? o.total : 0), 0);
+  const pending = DB.products.filter((p) => p.status === 'pending_review').length;
+  const lowStock = DB.products.filter((p) => p.stock <= 5).length;
+  const stat = (label, value) => `<div class="stat-card"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+  return `
+    <h2>Dashboard</h2>
+    <div class="grid grid-4" style="margin-bottom:20px;">
+      ${stat('Total Revenue', money(revenue))}
+      ${stat('Total Orders', DB.orders.length)}
+      ${stat('Products', DB.products.length)}
+      ${stat('Sellers', DB.sellers.length)}
+      ${stat('Pending Approval', pending)}
+      ${stat('Low Stock Items', lowStock)}
+      ${stat('Categories', DB.categories.length)}
+      ${stat('Active Coupons', DB.coupons.filter((c) => c.active).length)}
+    </div>`;
+}
+
+function adminProducts() {
+  return `
+    <div class="flex-between" style="margin-bottom:16px;">
+      <h2 style="margin:0;">Products</h2>
+      <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${DB.products.map((p) => `
+            <tr>
+              <td>${p.title}<div class="muted">${findCategory(p.category)?.name || ''}</div></td>
+              <td>${money(p.price)}</td>
+              <td>${p.hasVariants ? p.variants.reduce((s,v)=>s+v.stock,0) : p.stock}</td>
+              <td><span class="status-pill status-${p.status}">${p.status.replace('_',' ')}</span></td>
+              <td>
+                <a onclick="openProductModal('${p.id}')" style="margin-right:8px;">Edit</a>
+                <a onclick="duplicateProduct('${p.id}')" style="margin-right:8px;">Duplicate</a>
+                ${p.status === 'pending_review' ? `<a onclick="moderateProduct('${p.id}','active')" style="color:#16a34a; margin-right:8px;">Approve</a><a onclick="moderateProduct('${p.id}','rejected')" style="color:#c0392b; margin-right:8px;">Reject</a>` : ''}
+                <a onclick="deleteProduct('${p.id}')" style="color:#c0392b;">Delete</a>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  DB.products = DB.products.filter((p) => p.id !== id);
+  toast('Product deleted');
+  render();
+}
+
+function duplicateProduct(id) {
+  const p = findProduct(id);
+  const copy = { ...p, id: nextId(), title: p.title + ' (Copy)', status: 'draft', ratingCount: 0, rating: 0, numSold: 0 };
+  DB.products.push(copy);
+  toast('Product duplicated as draft');
+  render();
+}
+
+function moderateProduct(id, status) {
+  findProduct(id).status = status;
+  toast('Product ' + status);
+  render();
+}
+
+const PRODUCT_MODAL = { open: false, editingId: null, form: {} };
+
+function openProductModal(id) {
+  PRODUCT_MODAL.open = true;
+  PRODUCT_MODAL.editingId = id || null;
+  const p = id ? findProduct(id) : null;
+  PRODUCT_MODAL.form = p
+    ? { title: p.title, description: p.description, price: p.price, compareAt: p.compareAt, stock: p.stock, category: p.category, img: p.img }
+    : { title: '', description: '', price: '', compareAt: '', stock: '', category: DB.categories[0].id, img: 'https://picsum.photos/seed/' + nextId() + '/400' };
+  render();
+}
+
+function closeProductModal() { PRODUCT_MODAL.open = false; render(); }
+
+function saveProductModal() {
+  const f = PRODUCT_MODAL.form;
+  if (!f.title || !f.price || !f.category) { toast('Title, price, and category are required'); return; }
+  if (PRODUCT_MODAL.editingId) {
+    const p = findProduct(PRODUCT_MODAL.editingId);
+    Object.assign(p, {
+      title: f.title, description: f.description, price: Number(f.price),
+      compareAt: Number(f.compareAt) || 0, stock: Number(f.stock) || 0, category: f.category, img: f.img
+    });
+    toast('Product updated');
+  } else {
+    DB.products.push({
+      id: nextId(), slug: f.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'), title: f.title,
+      description: f.description || 'No description provided.', category: f.category, seller: 'seller1',
+      price: Number(f.price), compareAt: Number(f.compareAt) || 0, stock: Number(f.stock) || 0,
+      status: 'active', rating: 0, ratingCount: 0, numSold: 0, img: f.img, hasVariants: false, variantAttr: null, variants: []
+    });
+    toast('Product created');
+  }
+  closeProductModal();
+}
+
+function productModalHtml() {
+  if (!PRODUCT_MODAL.open) return '';
+  const f = PRODUCT_MODAL.form;
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this) closeProductModal()">
+      <div class="modal">
+        <button class="modal-close" onclick="closeProductModal()">×</button>
+        <h3>${PRODUCT_MODAL.editingId ? 'Edit Product' : 'Add Product'}</h3>
+        <label>Title</label><input value="${f.title}" oninput="PRODUCT_MODAL.form.title=this.value" />
+        <label>Description</label><textarea rows="3" oninput="PRODUCT_MODAL.form.description=this.value">${f.description || ''}</textarea>
+        <div class="grid grid-3" style="grid-template-columns:1fr 1fr;">
+          <div><label>Price</label><input type="number" value="${f.price}" oninput="PRODUCT_MODAL.form.price=this.value" /></div>
+          <div><label>Compare-at Price</label><input type="number" value="${f.compareAt}" oninput="PRODUCT_MODAL.form.compareAt=this.value" /></div>
+          <div><label>Stock</label><input type="number" value="${f.stock}" oninput="PRODUCT_MODAL.form.stock=this.value" /></div>
+          <div><label>Category</label>
+            <select onchange="PRODUCT_MODAL.form.category=this.value">
+              ${DB.categories.map((c) => `<option value="${c.id}" ${f.category===c.id?'selected':''}>${c.name}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <label>Image URL</label><input value="${f.img}" oninput="PRODUCT_MODAL.form.img=this.value" />
+        <div class="flex gap" style="justify-content:flex-end; margin-top:16px;">
+          <button class="btn btn-secondary" onclick="closeProductModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveProductModal()">Save Product</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function adminCategories() {
+  return `
+    <h2>Categories</h2>
+    <div class="grid grid-3" style="grid-template-columns:280px 1fr; align-items:start;">
+      <div class="card" style="padding:14px;">
+        <label>New Category Name</label>
+        <input id="newCatName" placeholder="e.g. Toys & Games" />
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="addCategory()">Add Category</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Name</th><th>Products</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${DB.categories.map((c) => `
+              <tr>
+                <td>${c.name}</td>
+                <td>${DB.products.filter((p) => p.category === c.id).length}</td>
+                <td><a style="color:#c0392b;" onclick="deleteCategory('${c.id}')">Delete</a></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function addCategory() {
+  const name = $('#newCatName').value.trim();
+  if (!name) return;
+  DB.categories.push({ id: nextId(), name });
+  toast('Category created');
+  render();
+}
+
+function deleteCategory(id) {
+  if (!confirm('Delete this category? Products in it will remain but show no category.')) return;
+  DB.categories = DB.categories.filter((c) => c.id !== id);
+  toast('Category deleted');
+  render();
+}
+
+const ITEM_STATUSES = ['confirmed','packed','shipped','out_for_delivery','delivered','cancelled','returned'];
+
+function adminOrders() {
+  return `
+    <h2>Orders</h2>
+    ${DB.orders.length === 0 ? `<div class="empty-state">No orders yet.</div>` : DB.orders.map((o) => `
+      <div class="card" style="padding:14px; margin-bottom:10px;">
+        <div class="flex-between">
+          <div><strong>${o.orderNumber}</strong><div class="muted">${o.address.fullName} · ${new Date(o.createdAt).toLocaleString()}</div></div>
+          <div style="text-align:right;"><div style="font-weight:700;">${money(o.total)}</div><span class="status-pill status-${o.paymentStatus}">${o.paymentStatus}</span></div>
+        </div>
+        <div style="margin-top:10px;">
+          ${o.items.map((item, i) => `
+            <div class="flex-between" style="font-size:13px; padding:4px 0;">
+              <span>${item.title} × ${item.qty}</span>
+              <select style="width:auto;" onchange="updateOrderItemStatus('${o.id}', ${i}, this.value)">
+                ${ITEM_STATUSES.map((s) => `<option value="${s}" ${item.status===s?'selected':''}>${s.replace(/_/g,' ')}</option>`).join('')}
+              </select>
+            </div>`).join('')}
+        </div>
+      </div>`).join('')}`;
+}
+
+function updateOrderItemStatus(orderId, itemIndex, status) {
+  const o = DB.orders.find((x) => x.id === orderId);
+  const item = o.items[itemIndex];
+  item.status = status;
+  item.history.push({ status, note: 'Updated by admin', at: new Date() });
+  toast('Status updated');
+  render();
+}
+
+function adminSellers() {
+  return `
+    <h2>Sellers</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Store</th><th>Owner</th><th>Approval</th><th>Account</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${DB.sellers.map((s) => `
+            <tr>
+              <td>${s.store}</td>
+              <td>${s.name}</td>
+              <td><span class="status-pill status-${s.approved ? 'approved' : 'pending'}">${s.approved ? 'Approved' : 'Pending'}</span></td>
+              <td><span class="status-pill status-${s.active ? 'active' : 'suspended'}">${s.active ? 'Active' : 'Suspended'}</span></td>
+              <td>
+                ${!s.approved ? `<a onclick="approveSeller('${s.id}')" style="color:#16a34a; margin-right:8px;">Approve</a>` : ''}
+                <a onclick="toggleSellerActive('${s.id}')" style="color:#c0392b;">${s.active ? 'Suspend' : 'Reactivate'}</a>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function approveSeller(id) { findSeller(id).approved = true; toast('Seller approved'); render(); }
+function toggleSellerActive(id) { const s = findSeller(id); s.active = !s.active; toast('Seller updated'); render(); }
+
+function adminCoupons() {
+  return `
+    <h2>Coupons</h2>
+    <div class="grid grid-3" style="grid-template-columns:280px 1fr; align-items:start;">
+      <div class="card" style="padding:14px;">
+        <label>Code</label><input id="cCode" placeholder="e.g. SAVE20" style="text-transform:uppercase;" />
+        <label>Type</label>
+        <select id="cType"><option value="percent">Percent off</option><option value="flat">Flat amount off</option></select>
+        <label>Value</label><input id="cValue" type="number" />
+        <label>Min Order Value</label><input id="cMin" type="number" value="0" />
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="addCoupon()">Create Coupon</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${DB.coupons.map((c) => `
+              <tr>
+                <td>${c.code}</td>
+                <td>${c.type === 'percent' ? c.value + '%' : money(c.value)}</td>
+                <td>${money(c.minOrder)}</td>
+                <td><span class="status-pill status-${c.active ? 'active' : 'suspended'}">${c.active ? 'Active' : 'Inactive'}</span></td>
+                <td>
+                  <a onclick="toggleCoupon('${c.id}')" style="margin-right:8px;">${c.active ? 'Deactivate' : 'Activate'}</a>
+                  <a onclick="deleteCoupon('${c.id}')" style="color:#c0392b;">Delete</a>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function addCoupon() {
+  const code = $('#cCode').value.trim().toUpperCase();
+  const type = $('#cType').value;
+  const value = Number($('#cValue').value);
+  const minOrder = Number($('#cMin').value) || 0;
+  if (!code || !value) { toast('Code and value are required'); return; }
+  DB.coupons.push({ id: nextId(), code, type, value, minOrder, maxDiscount: null, active: true, expires: '2026-12-31' });
+  toast('Coupon created');
+  render();
+}
+function toggleCoupon(id) { const c = DB.coupons.find((x) => x.id === id); c.active = !c.active; render(); }
+function deleteCoupon(id) { DB.coupons = DB.coupons.filter((c) => c.id !== id); toast('Coupon deleted'); render(); }
+
+function adminBanners() {
+  return `
+    <h2>Banners</h2>
+    <div class="grid grid-3" style="grid-template-columns:280px 1fr; align-items:start;">
+      <div class="card" style="padding:14px;">
+        <label>Banner Title</label><input id="bTitle" placeholder="e.g. Summer Sale" />
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="addBanner()">Create Banner</button>
+      </div>
+      <div>
+        ${DB.banners.map((b) => `
+          <div class="card flex-between" style="padding:14px; margin-bottom:8px;">
+            <span>${b.title}</span>
+            <div>
+              <a onclick="toggleBanner('${b.id}')" style="margin-right:8px;">${b.active ? 'Deactivate' : 'Activate'}</a>
+              <a onclick="deleteBanner('${b.id}')" style="color:#c0392b;">Delete</a>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+function addBanner() {
+  const title = $('#bTitle').value.trim();
+  if (!title) return;
+  DB.banners.push({ id: nextId(), title, active: true });
+  toast('Banner created');
+  render();
+}
+function toggleBanner(id) { const b = DB.banners.find((x) => x.id === id); b.active = !b.active; render(); }
+function deleteBanner(id) { DB.banners = DB.banners.filter((b) => b.id !== id); toast('Banner deleted'); render(); }
+
+function adminSettings() {
+  const s = DB.settings;
+  return `
+    <h2>Site Settings</h2>
+    <div class="card" style="padding:16px; max-width:420px;">
+      <label>Site Name</label><input value="${s.siteName}" oninput="DB.settings.siteName=this.value" />
+      <label>Free Shipping Threshold (₹)</label><input type="number" value="${s.freeShippingThreshold}" oninput="DB.settings.freeShippingThreshold=Number(this.value)" />
+      <label>Default Shipping Fee (₹)</label><input type="number" value="${s.shippingFee}" oninput="DB.settings.shippingFee=Number(this.value)" />
+      <label>Tax Percent (%)</label><input type="number" value="${s.taxPercent}" oninput="DB.settings.taxPercent=Number(this.value)" />
+      <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="toast('Settings saved')">Save Settings</button>
+    </div>`;
+}
+
+/* =========================================================================
+   SELLER PANEL (simplified, single demo seller = seller1)
+   ========================================================================= */
+function viewSeller() {
+  const sellerId = 'seller1';
+  const myProducts = DB.products.filter((p) => p.seller === sellerId);
+  const revenue = DB.orders.reduce((s, o) => s + o.items.filter((i) => i.seller === sellerId && i.status !== 'cancelled').reduce((s2,i)=>s2+i.price*i.qty,0), 0);
+  return `
+    <div class="container section">
+      <h2>Seller Dashboard — Rohan Traders</h2>
+      <div class="grid grid-4" style="margin-bottom:20px;">
+        <div class="stat-card"><div class="label">My Products</div><div class="value">${myProducts.length}</div></div>
+        <div class="stat-card"><div class="label">Active Listings</div><div class="value">${myProducts.filter(p=>p.status==='active').length}</div></div>
+        <div class="stat-card"><div class="label">Low Stock</div><div class="value">${myProducts.filter(p=>p.stock<=5).length}</div></div>
+        <div class="stat-card"><div class="label">Revenue</div><div class="value">${money(revenue)}</div></div>
+      </div>
+      <div class="flex-between" style="margin-bottom:12px;">
+        <h3 style="margin:0;">My Products</h3>
+        <button class="btn btn-primary" onclick="openProductModal()">+ Add Product</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${myProducts.map((p) => `
+              <tr>
+                <td>${p.title}</td><td>${money(p.price)}</td><td>${p.stock}</td>
+                <td><span class="status-pill status-${p.status}">${p.status.replace('_',' ')}</span></td>
+                <td><a onclick="openProductModal('${p.id}')">Edit</a></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* =========================================================================
+   ROUTER + RENDER
+   ========================================================================= */
+function render() {
+  const { path, params } = parseHash();
+  let body = '';
+
+  if (path === '#/home' || path === '#/' || path === '') body = viewHome();
+  else if (path === '#/search') body = viewSearch(params);
+  else if (path.startsWith('#/category/')) body = viewCategory(path.split('/')[2], params);
+  else if (path.startsWith('#/product/')) body = viewProduct(path.split('/')[2]);
+  else if (path === '#/cart') body = viewCart();
+  else if (path === '#/checkout') body = viewCheckout();
+  else if (path === '#/wishlist') body = viewWishlist();
+  else if (path === '#/orders') body = viewOrders();
+  else if (path.startsWith('#/orders/')) body = viewOrderDetail(path.split('/')[2]);
+  else if (path === '#/admin') body = viewAdmin();
+  else if (path === '#/seller') body = viewSeller();
+  else body = `<div class="container empty-state">Page not found.</div>`;
+
+  const isAdminRoute = path === '#/admin' && STATE.isAdmin;
+  document.getElementById('app').innerHTML = `
+    ${isAdminRoute ? '' : renderHeader()}
+    ${body}
+    ${productModalHtml()}
+    ${isAdminRoute ? '' : renderFooter()}
+  `;
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', render);
+window.addEventListener('DOMContentLoaded', render);
+render();
+</script>
+</body>
+</html>
